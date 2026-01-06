@@ -1,0 +1,74 @@
+---
+- name: Install Docker and SonarQube on Amazon Linux 2023
+  hosts: 10.0.0.217
+  become: yes
+
+  tasks:
+    - name: Update system packages
+      ansible.builtin.yum:
+        name: "*"
+        state: latest
+
+    - name: Install required packages
+      ansible.builtin.yum:
+        name:
+          - ca-certificates
+          - tar
+        state: present
+
+    - name: Fix curl conflict on Amazon Linux 2023
+      block:
+        - name: Remove curl-minimal
+          ansible.builtin.yum:
+            name: curl-minimal
+            state: absent
+
+        - name: Install curl
+          ansible.builtin.yum:
+            name: curl
+            state: present
+
+    - name: Remove gnupg2-minimal if present
+      ansible.builtin.yum:
+        name: gnupg2-minimal
+        state: absent
+
+    - name: Ensure full gnupg2 is installed
+      ansible.builtin.yum:
+        name: gnupg2
+        state: present
+
+    - name: Install Docker (Amazon Linux 2023 provides docker directly)
+      ansible.builtin.yum:
+        name: docker
+        state: present
+
+    - name: Add ec2-user to docker group
+      ansible.builtin.user:
+        name: ec2-user
+        groups: docker
+        append: yes
+
+    - name: Enable and start Docker
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Create directory for SonarQube
+      ansible.builtin.file:
+        path: /opt/sonarqube
+        state: directory
+        owner: ec2-user
+        group: ec2-user
+        mode: "0755"
+
+    - name: Run SonarQube container
+      community.docker.docker_container:
+        name: sonarqube
+        image: sonarqube:lts-community
+        state: started
+        restart_policy: always
+        ports:
+          - "9000:9000"
+

@@ -1,0 +1,105 @@
+---
+- name: Install Jenkins and tools for CICD on Amazon Linux
+  hosts: 10.0.0.249
+  become: yes
+
+  tasks:
+    - name: Update packages
+      ansible.builtin.dnf:
+        update_cache: yes
+
+    - name: Install Java (Amazon Linux 2023 default is OpenJDK 17)
+      ansible.builtin.dnf:
+        name: java-17-amazon-corretto
+        state: present
+
+    - name: Add Jenkins repo
+      ansible.builtin.get_url:
+        url: https://pkg.jenkins.io/redhat-stable/jenkins.repo
+        dest: /etc/yum.repos.d/jenkins.repo
+        mode: "0644"
+
+    - name: Import Jenkins GPG key
+      ansible.builtin.rpm_key:
+        key: https://pkg.jenkins.io/redhat-stable/jenkins.io-2023.key
+        state: present
+
+    - name: Install Jenkins
+      ansible.builtin.dnf:
+        name: jenkins
+        state: latest
+
+    - name: Ensure Jenkins service is enabled and started
+      ansible.builtin.systemd:
+        name: jenkins
+        state: started
+        enabled: true
+
+    - name: Install required packages
+      ansible.builtin.dnf:
+        name:
+          - ca-certificates
+        state: present
+    - name: Fix curl and gnupg conflicts on Amazon Linux 2023
+      block:
+        - name: Remove curl-minimal
+          ansible.builtin.yum:
+            name: curl-minimal
+            state: absent
+
+        - name: Install full curl
+          ansible.builtin.yum:
+            name: curl
+            state: present
+
+        - name: Remove gnupg2-minimal if present
+          ansible.builtin.yum:
+            name: gnupg2-minimal
+            state: absent
+
+        - name: Ensure full gnupg2 is installed
+          ansible.builtin.yum:
+            name: gnupg2
+            state: present
+
+    - name: Add Docker repo
+      ansible.builtin.command: >
+        dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
+      args:
+        creates: /etc/yum.repos.d/docker-ce.repo
+
+    - name: Install Docker
+      ansible.builtin.dnf:
+        name: docker
+        state: present
+
+    - name: Add user to docker group
+      ansible.builtin.user:
+        name: ec2-user
+        groups: docker
+        append: yes
+
+    - name: Start and enable Docker
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Download Trivy 0.52.0 tarball
+      ansible.builtin.get_url:
+        url: https://github.com/aquasecurity/trivy/releases/download/v0.52.0/trivy_0.52.0_Linux-64bit.tar.gz
+        dest: /tmp/trivy.tar.gz
+
+    - name: Extract Trivy
+      ansible.builtin.unarchive:
+        src: /tmp/trivy.tar.gz
+        dest: /usr/local/bin
+        remote_src: true
+
+    - name: Ensure Trivy binary is executable
+      ansible.builtin.file:
+        path: /usr/local/bin/trivy
+        mode: '0755'
+
+
+

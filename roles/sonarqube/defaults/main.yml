@@ -1,0 +1,34 @@
+---
+# defaults file for sonarqube
+
+# SonarQube version and download
+sonarqube_version: "10.5.0"
+sonarqube_download_url: "https://binaries.sonarsource.com/Distribution/sonarqube/sonarqube-{{ sonarqube_version }}.zip"
+
+# Installation paths
+sonarqube_install_dir: "/opt"
+sonarqube_home: "{{ sonarqube_install_dir }}/sonarqube-{{ sonarqube_version }}"
+sonarqube_symlink: "{{ sonarqube_install_dir }}/sonarqube"
+
+# Service user/group
+sonarqube_user: "sonarqube"
+sonarqube_group: "sonarqube"
+
+# Java requirements
+sonarqube_java_package: "java-17-openjdk"
+
+# Database configuration (PostgreSQL recommended)
+sonarqube_db_host: "localhost"
+sonarqube_db_port: 5432
+sonarqube_db_name: "sonarqube"
+sonarqube_db_user: "sonar"
+sonarqube_db_password: "sonarpass"
+
+# Service settings
+sonarqube_service_name: "sonarqube"
+sonarqube_service_file: "/etc/systemd/system/{{ sonarqube_service_name }}.service"
+
+# Networking
+sonarqube_web_port: 9000
+sonarqube_bind_address: "0.0.0.0"
+

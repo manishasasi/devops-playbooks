@@ -1,0 +1,23 @@
+---
+# Kubernetes worker node defaults
+
+# Version of Kubernetes components to install
+k8s_version: "1.29.0"
+
+# Container runtime to use (Amazon Linux 2023 defaults to containerd)
+container_runtime: "containerd"
+
+# Sysctl settings for networking
+k8s_sysctl_settings:
+  - { name: "net.bridge.bridge-nf-call-iptables", value: 1 }
+  - { name: "net.ipv4.ip_forward", value: 1 }
+  - { name: "net.bridge.bridge-nf-call-ip6tables", value: 1 }
+
+# Kubeadm join command (must be overridden with actual token/hash from control-plane)
+kubeadm_join_command: "kubeadm join --token <token> <control-plane-ip>:6443 --discovery-token-ca-cert-hash sha256:<hash>"
+
+# User to configure kubeconfig for (optional, usually ec2-user)
+k8s_user: "ec2-user"
+
+# Path to kubeconfig for worker node user
+k8s_kubeconfig_path: "/home/{{ k8s_user }}/.kube/config"

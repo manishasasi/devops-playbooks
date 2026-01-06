@@ -1,0 +1,28 @@
+---
+# roles/argocd/defaults/main.yml
+
+# Namespace where ArgoCD will be installed
+argocd_namespace: argocd
+
+# ArgoCD version branch/tag to use for manifests
+argocd_version: stable
+
+# Path to kubeconfig for cluster access
+kubeconfig_path: "/home/{{ ansible_user }}/.kube/config"
+
+# Default ArgoCD admin username
+argocd_admin_user: admin
+
+# Default port-forward settings
+argocd_port_forward_host: localhost
+argocd_port_forward_port: 8080
+argocd_service_port: 443
+
+# Timeout for waiting on ArgoCD server deployment
+argocd_wait_timeout: 600s
+
+# Number of retries for wait tasks
+argocd_wait_retries: 3
+
+# Delay between retries
+argocd_wait_delay: 10

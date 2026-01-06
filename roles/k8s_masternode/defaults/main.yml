@@ -1,0 +1,32 @@
+---
+# defaults file for k8s_masternode
+
+# Kubernetes version to install
+k8s_version: "1.29.0"
+
+# Pod network CIDR (used by kubeadm init)
+k8s_pod_network_cidr: "10.244.0.0/16"
+
+# CNI plugin choice (flannel, calico, etc.)
+k8s_cni_plugin: "flannel"
+
+# Kubernetes repo configuration
+k8s_repo_url: "https://pkgs.k8s.io/core:/stable:/v{{ k8s_version | regex_replace('\\..*$', '') }}/rpm/"
+k8s_repo_gpgkey: "https://pkgs.k8s.io/core:/stable:/v{{ k8s_version | regex_replace('\\..*$', '') }}/rpm/repodata/repomd.xml.key"
+
+# Service names
+docker_service_name: "docker"
+kubelet_service_name: "kubelet"
+
+# Default user for kubeconfig setup
+k8s_admin_user: "ec2-user"
+
+# Path for kubeconfig
+k8s_kubeconfig_path: "/home/{{ k8s_admin_user }}/.kube/config"
+
+# Cluster initialization command
+k8s_init_command: "kubeadm init --pod-network-cidr={{ k8s_pod_network_cidr }}"
+
+# Flannel CNI manifest URL (default plugin)
+k8s_flannel_manifest_url: "https://raw.githubusercontent.com/coreos/flannel/master/Documentation/kube-flannel.yml"
+

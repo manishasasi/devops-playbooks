@@ -1,0 +1,13 @@
+---
+# handlers file for nexus
+
+- name: restart nexus
+  ansible.builtin.systemd:
+    name: nexus
+    state: restarted
+    enabled: yes
+
+- name: reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: yes
+

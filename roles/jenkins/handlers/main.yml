@@ -1,0 +1,22 @@
+---
+# handlers/main.yml
+
+- name: restart jenkins
+  ansible.builtin.service:
+    name: jenkins
+    state: restarted
+
+- name: reload jenkins
+  ansible.builtin.service:
+    name: jenkins
+    state: reloaded
+
+- name: stop jenkins
+  ansible.builtin.service:
+    name: jenkins
+    state: stopped
+
+- name: start jenkins
+  ansible.builtin.service:
+    name: jenkins
+    state: started

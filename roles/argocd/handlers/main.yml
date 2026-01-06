@@ -1,0 +1,40 @@
+---
+# roles/argocd/handlers/main.yml
+
+- name: restart kubelet
+  become: true
+  service:
+    name: kubelet
+    state: restarted
+
+- name: restart containerd
+  become: true
+  service:
+    name: containerd
+    state: restarted
+
+- name: reload systemd
+  become: true
+  command: systemctl daemon-reload
+
+- name: restart argocd-server
+  become: false
+  shell: |
+    kubectl rollout restart deployment argocd-server -n {{ argocd_namespace | default('argocd') }}
+  environment:
+    KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+
+- name: restart argocd-repo-server
+  become: false
+  shell: |
+    kubectl rollout restart deployment argocd-repo-server -n {{ argocd_namespace | default('argocd') }}
+  environment:
+    KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+
+- name: restart argocd-application-controller
+  become: false
+  shell: |
+    kubectl rollout restart deployment argocd-application-controller -n {{ argocd_namespace | default('argocd') }}
+  environment:
+    KUBECONFIG: "/home/{{ ansible_user }}/.kube/config
+

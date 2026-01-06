@@ -1,0 +1,37 @@
+---
+- name: Ensure required packages are installed
+  ansible.builtin.package:
+    name:
+      - curl
+      - gnupg2
+      - fontconfig
+      - openjdk-11-jdk
+    state: present
+
+- name: Add Jenkins repo key
+  ansible.builtin.command: >
+    curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io.key | sudo tee /usr/share/keyrings/jenkins-keyring.asc
+  args:
+    warn: false
+
+- name: Add Jenkins apt repository
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/usr/share/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/"
+    state: present
+    filename: jenkins
+
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: yes
+
+- name: Install Jenkins
+  ansible.builtin.package:
+    name: jenkins
+    state: present
+
+- name: Ensure Jenkins service is enabled and started
+  ansible.builtin.service:
+    name: jenkins
+    state: started
+    enabled: yes
+

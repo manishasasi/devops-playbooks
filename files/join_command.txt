@@ -1,0 +1,1 @@
+kubeadm join 10.0.0.34:6443 --token hf43ys.y4x12d61t5qdo84n --discovery-token-ca-cert-hash sha256:d1431cddd15207f18ec399101240e63b7eb6a85472a3dbef305f71433d32f3ad

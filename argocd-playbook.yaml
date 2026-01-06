@@ -1,0 +1,97 @@
+---
+- name: Install ArgoCD on Kubernetes (Amazon Linux)
+  hosts: k8s_master
+  become: false
+  vars:
+    argocd_namespace: argocd
+    argocd_version: stable
+
+  tasks:
+    - name: Ensure python3 and pip are installed
+      yum:
+        name:
+          - python3
+          - python3-pip
+        state: present
+      become: true
+
+    - name: Ensure kubernetes python client is installed
+      pip:
+        name: kubernetes
+        executable: pip3
+      become: true
+
+    - name: Create ArgoCD namespace
+      kubernetes.core.k8s:
+        name: "{{ argocd_namespace }}"
+        api_version: v1
+        kind: Namespace
+        state: present
+      environment:
+        KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+
+    - name: Check if this is a single-node cluster
+      shell: kubectl get nodes --no-headers | wc -l
+      register: node_count
+      environment:
+        KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+
+    - name: Remove control plane taint for single-node cluster
+      shell: kubectl taint nodes --all node-role.kubernetes.io/control-plane- --overwrite
+      environment:
+        KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+      when: node_count.stdout | int == 1
+      failed_when: false
+
+    - name: Install ArgoCD manifests via kubectl
+      command: >
+        kubectl apply -n {{ argocd_namespace }} -f https://raw.githubusercontent.com/argoproj/argo-cd/{{ argocd_version }}/manifests/install.yaml
+      environment:
+        KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+
+    - name: Wait for ArgoCD server deployment to be ready
+      shell: |
+        kubectl wait --for=condition=available --timeout=600s deployment/argocd-server -n {{ argocd_namespace }}
+      register: argocd_server_ready
+      retries: 3
+      delay: 10
+      environment:
+        KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+      failed_when: argocd_server_ready.rc != 0 and '"condition met"' not in argocd_server_ready.stdout
+
+    - name: Get ArgoCD admin password
+      shell: |
+        kubectl -n {{ argocd_namespace }} get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
+      register: argocd_password
+      environment:
+        KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+      failed_when: false
+
+    - name: Display ArgoCD access information
+      debug:
+        msg: |
+          ✅ ArgoCD installation completed!
+
+          🔐 Access Info:
+          ------------------------------
+          🌐 URL:     https://localhost:8080
+          👤 User:    admin
+          🔑 Pass:    {{ argocd_password.stdout }}
+
+          🚀 Port Forward:
+          kubectl port-forward svc/argocd-server -n {{ argocd_namespace }} 8080:443
+
+          🔔 Note: Accept the self-signed certificate warning in your browser.
+      when: argocd_password.stdout != ""
+
+    - name: Show ArgoCD pods status
+      shell: |
+        kubectl get pods -n {{ argocd_namespace }}
+      register: argocd_pods
+      environment:
+        KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+
+    - name: Display ArgoCD pods
+      debug:
+        msg: "{{ argocd_pods.stdout_lines }}"
+

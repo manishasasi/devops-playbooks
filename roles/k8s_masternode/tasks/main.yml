@@ -1,0 +1,91 @@
+---
+# tasks file for k8s_masternode
+
+- name: Update system packages
+  ansible.builtin.yum:
+    name: "*"
+    state: latest
+
+- name: Install required packages
+  ansible.builtin.yum:
+    name:
+      - curl
+      - tar
+      - socat
+      - conntrack
+      - ipset
+    state: present
+
+- name: Install Docker
+  ansible.builtin.yum:
+    name: docker
+    state: present
+
+- name: Add ec2-user to docker group
+  ansible.builtin.user:
+    name: ec2-user
+    groups: docker
+    append: yes
+
+- name: Enable and start Docker
+  ansible.builtin.systemd:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Add Kubernetes repo
+  ansible.builtin.copy:
+    dest: /etc/yum.repos.d/kubernetes.repo
+    content: |
+      [kubernetes]
+      name=Kubernetes
+      baseurl=https://pkgs.k8s.io/core:/stable:/v1.29/rpm/
+      enabled=1
+      gpgcheck=1
+      gpgkey=https://pkgs.k8s.io/core:/stable:/v1.29/rpm/repodata/repomd.xml.key
+    mode: "0644"
+
+- name: Install kubeadm, kubelet, kubectl
+  ansible.builtin.yum:
+    name:
+      - kubelet
+      - kubeadm
+      - kubectl
+    state: present
+
+- name: Enable kubelet service
+  ansible.builtin.systemd:
+    name: kubelet
+    enabled: true
+    state: stopped   # kubelet will be started by kubeadm init
+
+- name: Disable swap (required for Kubernetes)
+  ansible.builtin.command: swapoff -a
+  when: ansible_swaptotal_mb > 0
+
+- name: Remove swap entry from /etc/fstab
+  ansible.builtin.replace:
+    path: /etc/fstab
+    regexp: '^\s*([^#]\S+)\s+\S+\s+swap\s+.*$'
+    replace: '# \1 swap disabled for Kubernetes'
+  backup: yes
+
+- name: Initialize Kubernetes master node
+  ansible.builtin.command: kubeadm init --pod-network-cidr=10.244.0.0/16
+  args:
+    creates: /etc/kubernetes/admin.conf
+
+- name: Set up kubeconfig for ec2-user
+  ansible.builtin.copy:
+    src: /etc/kubernetes/admin.conf
+    dest: /home/ec2-user/.kube/config
+    remote_src: yes
+    owner: ec2-user
+    group: ec2-user
+    mode: "0600"
+
+- name: Install Flannel CNI plugin
+  ansible.builtin.command: kubectl apply -f https://raw.githubusercontent.com/coreos/flannel/master/Documentation/kube-flannel.yml
+  environment:
+    KUBECONFIG: /home/ec2-user/.kube/config
+

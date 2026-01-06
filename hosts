@@ -1,0 +1,13 @@
+[k8s_master]
+10.0.0.34
+
+[k8s_worker]
+10.0.0.54
+
+[jenkins]
+10.0.0.249
+
+[sonarqube_nexus]
+10.0.0.217
+
+
